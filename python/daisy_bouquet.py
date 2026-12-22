@@ -61,7 +61,7 @@ EDGE_LIGHT = 1.12
 DARKEST_LETTER = 0.030
 FONT_NAMES = "consolas,jetbrainsmono,couriernew,dejavusansmono,menlo,monospace"
 HUD_SIZE, HUD_MARGIN = 26, 56
-USERNAME = "diamondart.dev"
+USERNAME = "@iicebeaar_"
 HUD_COLOR = (225, 225, 230)
 HUD_DIM = (136, 122, 100)
 
