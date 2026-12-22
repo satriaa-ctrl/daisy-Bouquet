@@ -34,30 +34,20 @@
       bottom: 0;
       z-index: 10;
       display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
+      justify-content: center;
       padding: 16px 20px calc(20px + env(safe-area-inset-bottom));
-      background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0));
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
       text-align: center;
       pointer-events: none;
+      transition: opacity 0.4s ease;
     }
-    button {
-      pointer-events: auto;
-      border: none;
-      border-radius: 999px;
-      padding: 12px 24px;
-      font-size: 14px;
-      font-weight: 600;
-      color: #0f0f12;
-      background: #f5d0e6;
-      cursor: pointer;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    .hud.hidden {
+      opacity: 0;
     }
     .hint {
       font-size: 13px;
-      opacity: 0.88;
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+      opacity: 0.85;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
     }
   </style>
 </head>
@@ -81,19 +71,17 @@
     preload="auto">
   </audio>
 
-  <div class="hud">
-    <button id="toggleBtn" type="button">Jeda Musik</button>
-    <p class="hint" id="status">Memulai video &amp; musik otomatis…</p>
+  <div class="hud" id="hud">
+    <p class="hint" id="status">Sentuh layar untuk menyalakan musik</p>
   </div>
 
   <script>
     const video = document.getElementById("video");
     const bgm = document.getElementById("bgm");
-    const btn = document.getElementById("toggleBtn");
+    const hud = document.getElementById("hud");
     const statusEl = document.getElementById("status");
 
     let isPlaying = false;
-    let userPaused = false;
 
     async function ensureVideo() {
       try {
@@ -103,32 +91,30 @@
     }
 
     async function attemptAutoplay(fromGesture = false) {
-      if (userPaused && !fromGesture) return;
       await ensureVideo();
       try {
         bgm.muted = false;
         bgm.volume = 1;
         await bgm.play();
         isPlaying = true;
-        userPaused = false;
-        btn.textContent = "Jeda Musik";
-        statusEl.textContent = "Video & musik sedang berjalan";
+        hud.classList.add("hidden");
       } catch (err) {
         isPlaying = false;
-        btn.textContent = "Putar Musik";
+        hud.classList.remove("hidden");
         statusEl.textContent = fromGesture
-          ? `Audio gagal diputar (${err.name}). Cek glue-song.mp3 di GitHub.`
-          : "Video jalan otomatis; sentuh layar sekali untuk menyalakan musik.";
+          ? "Musik belum bisa diputar. Cek glue-song.mp3 di GitHub."
+          : "Sentuh layar untuk menyalakan musik";
       }
     }
 
     bgm.addEventListener("error", () => {
-      const code = bgm.error ? bgm.error.code : "unknown";
-      statusEl.textContent = `glue-song.mp3 gagal dimuat (kode ${code}).`;
+      hud.classList.remove("hidden");
+      statusEl.textContent = "glue-song.mp3 gagal dimuat.";
     });
 
     video.addEventListener("error", () => {
-      statusEl.textContent = "Video release gagal dimuat; cek koneksi atau aset v1.0.";
+      hud.classList.remove("hidden");
+      statusEl.textContent = "Video rilis gagal dimuat.";
     });
 
     window.addEventListener("DOMContentLoaded", () => attemptAutoplay(false));
@@ -138,25 +124,11 @@
     window.addEventListener("pageshow", () => attemptAutoplay(false));
 
     function unlockOnTouch() {
-      if (!isPlaying && !userPaused) attemptAutoplay(true);
+      if (!isPlaying) attemptAutoplay(true);
     }
 
     document.addEventListener("pointerdown", unlockOnTouch, { passive: true });
     document.addEventListener("touchstart", unlockOnTouch, { passive: true });
-
-    btn.addEventListener("click", async (e) => {
-      e.stopPropagation();
-      if (!isPlaying) {
-        userPaused = false;
-        await attemptAutoplay(true);
-      } else {
-        userPaused = true;
-        bgm.pause();
-        isPlaying = false;
-        btn.textContent = "Putar Musik";
-        statusEl.textContent = "Musik dijeda";
-      }
-    });
   </script>
 </body>
 </html>
