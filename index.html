@@ -2,31 +2,24 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Daisy Bouquet</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      background: #0f0f12;
-      color: #fff;
-      font-family: system-ui, -apple-system, sans-serif;
-      padding: 20px;
-      text-align: center;
-    }
-    .player-wrap {
+    html, body {
       width: 100%;
-      max-width: 480px;
-      aspect-ratio: 9 / 16;
-      border-radius: 16px;
+      height: 100%;
       overflow: hidden;
       background: #000;
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+      color: #fff;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .player-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      background: #000;
     }
     video {
       width: 100%;
@@ -34,35 +27,38 @@
       object-fit: cover;
       display: block;
     }
-    .controls {
+    .hud {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 10;
       display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      justify-content: center;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 16px 20px calc(20px + env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0));
+      text-align: center;
+      pointer-events: none;
     }
-    button, .file-label {
+    button {
+      pointer-events: auto;
       border: none;
       border-radius: 999px;
-      padding: 11px 22px;
+      padding: 12px 24px;
       font-size: 14px;
       font-weight: 600;
       color: #0f0f12;
       background: #f5d0e6;
       cursor: pointer;
-      display: inline-block;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
-    .file-label.secondary {
-      background: #272730;
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-    }
-    input[type="file"] { display: none; }
     .hint {
       font-size: 13px;
-      opacity: 0.78;
-      max-width: 420px;
+      opacity: 0.88;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
     }
-    a { color: #f5d0e6; }
   </style>
 </head>
 <body>
@@ -78,92 +74,88 @@
     </video>
   </div>
 
-  <audio id="bgm" src="glue-song.mp3" loop preload="metadata"></audio>
+  <audio
+    id="bgm"
+    src="https://satriaa-ctrl.github.io/daisy-Bouquet/glue-song.mp3"
+    loop
+    preload="auto">
+  </audio>
 
-  <div class="controls">
-    <button id="toggleBtn" type="button">Putar Musik</button>
-    <label class="file-label secondary" for="localMp3">Pilih MP3</label>
-    <input id="localMp3" type="file" accept="audio/*" />
+  <div class="hud">
+    <button id="toggleBtn" type="button">Jeda Musik</button>
+    <p class="hint" id="status">Memulai video &amp; musik otomatis…</p>
   </div>
-  <p class="hint" id="status">Video berjalan otomatis; ketuk layar untuk menyalakan musik.</p>
-  <p class="hint">
-    <a href="https://github.com/satriaa-ctrl/daisy-Bouquet/releases/download/v1.0/daisy_bouquet.mp4" target="_blank" rel="noopener">
-      Unduh / buka MP4 langsung (26,4 MB)
-    </a>
-  </p>
 
   <script>
     const video = document.getElementById("video");
     const bgm = document.getElementById("bgm");
     const btn = document.getElementById("toggleBtn");
     const statusEl = document.getElementById("status");
-    const localMp3 = document.getElementById("localMp3");
 
     let isPlaying = false;
-    let objectUrl = null;
+    let userPaused = false;
 
-    async function playVideoSafe() {
+    async function ensureVideo() {
       try {
-        await video.play();
-      } catch {
-        // Diabaikan jika browser menunda pemutaran sampai ada interaksi
-      }
+        video.muted = true;
+        if (video.paused) await video.play();
+      } catch {}
     }
 
-    async function startMedia() {
-      await playVideoSafe();
+    async function attemptAutoplay(fromGesture = false) {
+      if (userPaused && !fromGesture) return;
+      await ensureVideo();
       try {
+        bgm.muted = false;
+        bgm.volume = 1;
         await bgm.play();
         isPlaying = true;
+        userPaused = false;
         btn.textContent = "Jeda Musik";
         statusEl.textContent = "Video & musik sedang berjalan";
-      } catch {
+      } catch (err) {
         isPlaying = false;
         btn.textContent = "Putar Musik";
-        statusEl.textContent = "Ketuk tombol Putar Musik untuk mengaktifkan audio.";
+        statusEl.textContent = fromGesture
+          ? `Audio gagal diputar (${err.name}). Cek glue-song.mp3 di GitHub.`
+          : "Video jalan otomatis; sentuh layar sekali untuk menyalakan musik.";
       }
     }
 
-    async function tryInitialAutoplay() {
-      await playVideoSafe();
-      try {
-        await bgm.play();
-        isPlaying = true;
-        btn.textContent = "Jeda Musik";
-        statusEl.textContent = "Video & musik otomatis berjalan";
-      } catch {
-        statusEl.textContent = "Video jalan otomatis; sentuh layar sekali untuk menyalakan musik.";
-      }
-    }
-
-    window.addEventListener("DOMContentLoaded", tryInitialAutoplay);
-    window.addEventListener("pageshow", () => {
-      if (video.paused) playVideoSafe();
+    bgm.addEventListener("error", () => {
+      const code = bgm.error ? bgm.error.code : "unknown";
+      statusEl.textContent = `glue-song.mp3 gagal dimuat (kode ${code}).`;
     });
 
-    document.addEventListener("pointerdown", () => {
-      if (!isPlaying) startMedia();
-    }, { once: true });
+    video.addEventListener("error", () => {
+      statusEl.textContent = "Video release gagal dimuat; cek koneksi atau aset v1.0.";
+    });
+
+    window.addEventListener("DOMContentLoaded", () => attemptAutoplay(false));
+    window.addEventListener("load", () => {
+      if (!isPlaying) attemptAutoplay(false);
+    });
+    window.addEventListener("pageshow", () => attemptAutoplay(false));
+
+    function unlockOnTouch() {
+      if (!isPlaying && !userPaused) attemptAutoplay(true);
+    }
+
+    document.addEventListener("pointerdown", unlockOnTouch, { passive: true });
+    document.addEventListener("touchstart", unlockOnTouch, { passive: true });
 
     btn.addEventListener("click", async (e) => {
       e.stopPropagation();
       if (!isPlaying) {
-        await startMedia();
+        userPaused = false;
+        await attemptAutoplay(true);
       } else {
+        userPaused = true;
         bgm.pause();
         isPlaying = false;
         btn.textContent = "Putar Musik";
         statusEl.textContent = "Musik dijeda";
       }
-    });
-
-    localMp3.addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-      objectUrl = URL.createObjectURL(file);
-      bgm.src = objectUrl;
-      startMedia();
     });
   </script>
 </body>
