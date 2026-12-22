@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daisy Bouquet</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: #0f0f12;
+      color: #fff;
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 20px;
+      text-align: center;
+    }
+    video {
+      width: 100%;
+      max-width: 480px;
+      border-radius: 16px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+      background: #000;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 12px 24px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #0f0f12;
+      background: #f5d0e6;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.96); }
+    .hint {
+      font-size: 13px;
+      opacity: 0.72;
+    }
+  </style>
+</head>
+<body>
+  <video id="video" src="daisy_bouquet.mp4" autoplay loop muted playsinline></video>
+
+  <audio id="bgm" src="glue-song.mp3" loop preload="auto"></audio>
+
+  <div class="controls">
+    <button id="toggleBtn" type="button">Putar Musik</button>
+  </div>
+  <p class="hint" id="status">Ketuk tombol di atas untuk memutar video &amp; musik bersama</p>
+
+  <script>
+    const video = document.getElementById("video");
+    const bgm = document.getElementById("bgm");
+    const btn = document.getElementById("toggleBtn");
+    const status = document.getElementById("status");
+
+    let isPlaying = false;
+
+    btn.addEventListener("click", async () => {
+      if (!isPlaying) {
+        try {
+          video.play().catch(() => {});
+          await bgm.play();
+          isPlaying = true;
+          btn.textContent = "Jeda Musik";
+          status.textContent = "Sedang memutar musik";
+        } catch (err) {
+          status.textContent = "Gagal memutar audio — pastikan glue-song.mp3 ada di folder yang sama.";
+        }
+      } else {
+        bgm.pause();
+        isPlaying = false;
+        btn.textContent = "Putar Musik";
+        status.textContent = "Musik dijeda";
+      }
+    });
+  </script>
+</body>
+</html>
