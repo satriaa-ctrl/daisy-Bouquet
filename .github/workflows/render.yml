@@ -1,0 +1,30 @@
+name: Render Daisy Video
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          pip install numpy pygame-ce "imageio[ffmpeg]"
+
+      - name: Render video
+        run: |
+          python python/daisy_bouquet.py --export social --scale 1.0
+
+      - name: Upload video artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: daisy-bouquet-mp4
+          path: "**/*.mp4"
