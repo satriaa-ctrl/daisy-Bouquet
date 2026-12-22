@@ -1,3 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Daisy Bouquet</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      color: #fff;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .player-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      background: #000;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .hud {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: center;
+      padding: 16px 20px calc(20px + env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
+      text-align: center;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+    .hud.hidden {
+      opacity: 0;
+    }
+    .hint {
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(6px);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+    }
+  </style>
+</head>
+<body>
+  <div class="player-wrap">
+    <video
+      id="video"
+      src="https://github.com/satriaa-ctrl/daisy-Bouquet/releases/download/v1.0/daisy_bouquet.mp4"
+      autoplay
+      loop
+      muted
+      playsinline
+      preload="metadata">
+    </video>
+  </div>
+
+  <audio id="bgm" loop preload="auto">
+    <source src="https://satriaa-ctrl.github.io/daisy-Bouquet/glue-song.mp3" type="audio/mpeg" />
+  </audio>
+
+  <div class="hud" id="hud">
+    <p class="hint" id="status">Sentuh layar untuk menyalakan musik</p>
+  </div>
+
   <script>
     const video = document.getElementById("video");
     const bgm = document.getElementById("bgm");
@@ -5,99 +82,59 @@
     const statusEl = document.getElementById("status");
 
     let isPlaying = false;
-    let isStarting = false;
-    let pendingGesture = false;
+    let unlocked = false;
 
-    async function ensureVideo() {
-      try {
-        video.muted = true;
-        if (video.paused) await video.play();
-      } catch {}
+    function showStatus(msg) {
+      statusEl.textContent = msg;
+      hud.classList.remove("hidden");
     }
 
-    function waitForAudioReady() {
-      if (bgm.readyState >= 3) return Promise.resolve();
-      return new Promise((resolve) => {
-        const done = () => {
-          clearTimeout(timer);
-          bgm.removeEventListener("canplay", done);
-          bgm.removeEventListener("loadeddata", done);
-          resolve();
-        };
-        const timer = setTimeout(done, 2500);
-        bgm.addEventListener("canplay", done, { once: true });
-        bgm.addEventListener("loadeddata", done, { once: true });
-      });
+    function ensureVideo() {
+      video.muted = true;
+      video.play().catch(() => {});
     }
 
-    async function attemptAutoplay(fromGesture = false) {
-      if (isPlaying || isStarting) return;
-      isStarting = true;
-      if (fromGesture) pendingGesture = true;
+    function triggerAudio() {
+      if (isPlaying || !bgm) return;
+      ensureVideo();
+      bgm.muted = false;
+      bgm.volume = 1;
 
-      await ensureVideo();
-
-      try {
-        if (bgm.networkState === HTMLMediaElement.NETWORK_EMPTY) {
-          bgm.load();
-        }
-        await waitForAudioReady();
-
-        bgm.muted = false;
-        bgm.volume = 1;
-        await bgm.play();
-
-        isPlaying = true;
-        pendingGesture = false;
-        hud.classList.add("hidden");
-      } catch (err) {
-        isPlaying = false;
-        hud.classList.remove("hidden");
-        if (bgm.error) {
-          statusEl.textContent = `glue-song.mp3 gagal dimuat (kode ${bgm.error.code}).`;
-        } else {
-          statusEl.textContent = "Sentuh layar untuk menyalakan musik";
-        }
-      } finally {
-        isStarting = false;
+      const promise = bgm.play();
+      if (promise && typeof promise.then === "function") {
+        promise.then(() => {
+          isPlaying = true;
+          unlocked = true;
+          hud.classList.add("hidden");
+        }).catch(() => {
+          if (!unlocked) {
+            showStatus("Sentuh layar untuk menyalakan musik");
+          }
+        });
       }
     }
-
-    bgm.addEventListener("canplaythrough", () => {
-      if (pendingGesture && !isPlaying) {
-        attemptAutoplay(false);
-      }
-    });
 
     bgm.addEventListener("playing", () => {
       isPlaying = true;
-      pendingGesture = false;
+      unlocked = true;
       hud.classList.add("hidden");
     });
 
     bgm.addEventListener("error", () => {
-      if (isPlaying) return;
-      hud.classList.remove("hidden");
-      statusEl.textContent = "glue-song.mp3 gagal dimuat.";
+      if (!isPlaying) showStatus("glue-song.mp3 gagal dimuat.");
     });
 
     video.addEventListener("error", () => {
-      hud.classList.remove("hidden");
-      statusEl.textContent = "Video rilis gagal dimuat.";
+      showStatus("Video rilis gagal dimuat.");
     });
 
     window.addEventListener("DOMContentLoaded", () => {
-      bgm.load();
-      attemptAutoplay(false);
-    });
-    window.addEventListener("pageshow", () => {
-      if (!isPlaying) attemptAutoplay(false);
+      ensureVideo();
+      triggerAudio();
     });
 
-    function unlockOnTouch() {
-      if (!isPlaying) attemptAutoplay(true);
-    }
-
-    document.addEventListener("pointerdown", unlockOnTouch, { passive: true });
-    document.addEventListener("touchstart", unlockOnTouch, { passive: true });
+    document.addEventListener("click", triggerAudio, { passive: true });
+    document.addEventListener("touchend", triggerAudio, { passive: true });
   </script>
+</body>
+</html>
