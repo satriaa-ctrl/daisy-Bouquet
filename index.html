@@ -12,7 +12,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 16px;
+      gap: 14px;
       background: #0f0f12;
       color: #fff;
       font-family: system-ui, -apple-system, sans-serif;
@@ -20,7 +20,6 @@
       text-align: center;
     }
     .player-wrap {
-      position: relative;
       width: 100%;
       max-width: 480px;
       aspect-ratio: 9 / 16;
@@ -29,34 +28,11 @@
       background: #000;
       box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
     }
-    iframe {
+    video {
       width: 100%;
       height: 100%;
-      border: 0;
-    }
-    .tap-gate {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      background: rgba(15, 15, 18, 0.72);
-      backdrop-filter: blur(6px);
-      z-index: 20;
-      cursor: pointer;
-    }
-    .tap-gate.hidden { display: none; }
-    button {
-      border: none;
-      border-radius: 999px;
-      padding: 12px 24px;
-      font-size: 14px;
-      font-weight: 600;
-      color: #0f0f12;
-      background: #f5d0e6;
-      cursor: pointer;
+      object-fit: cover;
+      display: block;
     }
     .controls {
       display: flex;
@@ -64,6 +40,23 @@
       flex-wrap: wrap;
       justify-content: center;
     }
+    button, .file-label {
+      border: none;
+      border-radius: 999px;
+      padding: 11px 22px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #0f0f12;
+      background: #f5d0e6;
+      cursor: pointer;
+      display: inline-block;
+    }
+    .file-label.secondary {
+      background: #272730;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    input[type="file"] { display: none; }
     .hint {
       font-size: 13px;
       opacity: 0.78;
@@ -73,63 +66,105 @@
   </style>
 </head>
 <body>
-  <div class="tap-gate" id="tapGate">
-    <button type="button" id="startBtn">Ketuk untuk Buka &amp; Putar Musik</button>
-    <p class="hint">iPhone memblokir suara otomatis sebelum ada sentuhan pertama</p>
-  </div>
-
   <div class="player-wrap">
-    <iframe
-      id="driveFrame"
-      src="https://drive.google.com/file/d/102-8gSHc-zgpB61zwVh4fRYuEPuCCjkF/preview"
-      allow="autoplay; fullscreen"
-      allowfullscreen>
-    </iframe>
+    <video
+      id="video"
+      src="https://github.com/satriaa-ctrl/daisy-Bouquet/releases/download/v1.0/daisy_bouquet.mp4"
+      autoplay
+      loop
+      muted
+      playsinline
+      preload="metadata">
+    </video>
   </div>
 
-  <audio id="bgm" src="glue-song.mp3" loop preload="auto"></audio>
+  <audio id="bgm" src="glue-song.mp3" loop preload="metadata"></audio>
 
   <div class="controls">
     <button id="toggleBtn" type="button">Putar Musik</button>
+    <label class="file-label secondary" for="localMp3">Pilih MP3</label>
+    <input id="localMp3" type="file" accept="audio/*" />
   </div>
-  <p class="hint" id="status">Memuat halaman…</p>
+  <p class="hint" id="status">Video berjalan otomatis; ketuk layar untuk menyalakan musik.</p>
   <p class="hint">
-    <a href="https://drive.google.com/file/d/102-8gSHc-zgpB61zwVh4fRYuEPuCCjkF/view" target="_blank" rel="noopener">
-      Buka langsung di Google Drive
+    <a href="https://github.com/satriaa-ctrl/daisy-Bouquet/releases/download/v1.0/daisy_bouquet.mp4" target="_blank" rel="noopener">
+      Unduh / buka MP4 langsung (26,4 MB)
     </a>
   </p>
 
   <script>
+    const video = document.getElementById("video");
     const bgm = document.getElementById("bgm");
     const btn = document.getElementById("toggleBtn");
     const statusEl = document.getElementById("status");
-    const tapGate = document.getElementById("tapGate");
-    const startBtn = document.getElementById("startBtn");
+    const localMp3 = document.getElementById("localMp3");
 
     let isPlaying = false;
+    let objectUrl = null;
 
-    async function playMusic() {
+    async function playVideoSafe() {
+      try {
+        await video.play();
+      } catch {
+        // Diabaikan jika browser menunda pemutaran sampai ada interaksi
+      }
+    }
+
+    async function startMedia() {
+      await playVideoSafe();
       try {
         await bgm.play();
         isPlaying = true;
         btn.textContent = "Jeda Musik";
-        statusEl.textContent = "Musik sedang diputar";
-        tapGate.classList.add("hidden");
-      } catch (err) {
-        statusEl.textContent = "Ketuk layar atau tombol Putar Musik untuk mengaktifkan audio.";
+        statusEl.textContent = "Video & musik sedang berjalan";
+      } catch {
+        isPlaying = false;
+        btn.textContent = "Putar Musik";
+        statusEl.textContent = "Ketuk tombol Putar Musik untuk mengaktifkan audio.";
       }
     }
 
-    // Coba auto-play saat dibuka (berhasil di beberapa desktop/Android, diblokir di iOS Safari)
-    window.addEventListener("DOMContentLoaded", () => {
-      bgm.play().then(() => {
+    async function tryInitialAutoplay() {
+      await playVideoSafe();
+      try {
+        await bgm.play();
         isPlaying = true;
         btn.textContent = "Jeda Musik";
-        statusEl.textContent = "Musik otomatis berjalan";
-        tapGate.classList.add("hidden");
-      }).catch(() => {
-        statusEl.textContent = "Ketuk layar untuk memulai musik (aturan Safari iPhone).";
-      });
+        statusEl.textContent = "Video & musik otomatis berjalan";
+      } catch {
+        statusEl.textContent = "Video jalan otomatis; sentuh layar sekali untuk menyalakan musik.";
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", tryInitialAutoplay);
+    window.addEventListener("pageshow", () => {
+      if (video.paused) playVideoSafe();
     });
 
-    startBtn.addEventListener("click", (e) => {
+    document.addEventListener("pointerdown", () => {
+      if (!isPlaying) startMedia();
+    }, { once: true });
+
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (!isPlaying) {
+        await startMedia();
+      } else {
+        bgm.pause();
+        isPlaying = false;
+        btn.textContent = "Putar Musik";
+        statusEl.textContent = "Musik dijeda";
+      }
+    });
+
+    localMp3.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = URL.createObjectURL(file);
+      bgm.src = objectUrl;
+      startMedia();
+    });
+  </script>
+</body>
+</html>
