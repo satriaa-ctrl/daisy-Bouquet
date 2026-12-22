@@ -2,6 +2,9 @@ name: Render Daisy Video
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - "python/daisy_bouquet.py"
 
 jobs:
   render:
