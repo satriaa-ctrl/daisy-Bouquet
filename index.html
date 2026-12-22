@@ -20,6 +20,7 @@
       text-align: center;
     }
     .player-wrap {
+      position: relative;
       width: 100%;
       max-width: 480px;
       aspect-ratio: 9 / 16;
@@ -33,6 +34,20 @@
       height: 100%;
       border: 0;
     }
+    .tap-gate {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: rgba(15, 15, 18, 0.72);
+      backdrop-filter: blur(6px);
+      z-index: 20;
+      cursor: pointer;
+    }
+    .tap-gate.hidden { display: none; }
     button {
       border: none;
       border-radius: 999px;
@@ -43,17 +58,29 @@
       background: #f5d0e6;
       cursor: pointer;
     }
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
     .hint {
       font-size: 13px;
-      opacity: 0.75;
+      opacity: 0.78;
       max-width: 420px;
     }
     a { color: #f5d0e6; }
   </style>
 </head>
 <body>
+  <div class="tap-gate" id="tapGate">
+    <button type="button" id="startBtn">Ketuk untuk Buka &amp; Putar Musik</button>
+    <p class="hint">iPhone memblokir suara otomatis sebelum ada sentuhan pertama</p>
+  </div>
+
   <div class="player-wrap">
     <iframe
+      id="driveFrame"
       src="https://drive.google.com/file/d/102-8gSHc-zgpB61zwVh4fRYuEPuCCjkF/preview"
       allow="autoplay; fullscreen"
       allowfullscreen>
@@ -62,10 +89,10 @@
 
   <audio id="bgm" src="glue-song.mp3" loop preload="auto"></audio>
 
-  <button id="toggleBtn" type="button">Putar Musik</button>
-  <p class="hint" id="status">
-    Tekan play di video lalu ketuk <strong>Putar Musik</strong> untuk audio latar.
-  </p>
+  <div class="controls">
+    <button id="toggleBtn" type="button">Putar Musik</button>
+  </div>
+  <p class="hint" id="status">Memuat halaman…</p>
   <p class="hint">
     <a href="https://drive.google.com/file/d/102-8gSHc-zgpB61zwVh4fRYuEPuCCjkF/view" target="_blank" rel="noopener">
       Buka langsung di Google Drive
@@ -75,26 +102,34 @@
   <script>
     const bgm = document.getElementById("bgm");
     const btn = document.getElementById("toggleBtn");
-    const status = document.getElementById("status");
+    const statusEl = document.getElementById("status");
+    const tapGate = document.getElementById("tapGate");
+    const startBtn = document.getElementById("startBtn");
+
     let isPlaying = false;
 
-    btn.addEventListener("click", async () => {
-      if (!isPlaying) {
-        try {
-          await bgm.play();
-          isPlaying = true;
-          btn.textContent = "Jeda Musik";
-          status.textContent = "Musik sedang diputar";
-        } catch (err) {
-          status.textContent = "Gagal memuat glue-song.mp3 — cek nama file di repositori.";
-        }
-      } else {
-        bgm.pause();
-        isPlaying = false;
-        btn.textContent = "Putar Musik";
-        status.textContent = "Musik dijeda";
+    async function playMusic() {
+      try {
+        await bgm.play();
+        isPlaying = true;
+        btn.textContent = "Jeda Musik";
+        statusEl.textContent = "Musik sedang diputar";
+        tapGate.classList.add("hidden");
+      } catch (err) {
+        statusEl.textContent = "Ketuk layar atau tombol Putar Musik untuk mengaktifkan audio.";
       }
+    }
+
+    // Coba auto-play saat dibuka (berhasil di beberapa desktop/Android, diblokir di iOS Safari)
+    window.addEventListener("DOMContentLoaded", () => {
+      bgm.play().then(() => {
+        isPlaying = true;
+        btn.textContent = "Jeda Musik";
+        statusEl.textContent = "Musik otomatis berjalan";
+        tapGate.classList.add("hidden");
+      }).catch(() => {
+        statusEl.textContent = "Ketuk layar untuk memulai musik (aturan Safari iPhone).";
+      });
     });
-  </script>
-</body>
-</html>
+
+    startBtn.addEventListener("click", (e) => {
